@@ -6,22 +6,22 @@
 
 Bounty: https://make.fun/bounty/u-cukimbekk-the-daily-solana-research-formula-6210d10f
 
-A 595-character daily Solana research workflow: an ordered regime-first
-daily check, a hard quantitative token screen, scored ACT/WATCH alerts
-with dedup, next-day grading against a precision target, and fail-loud
-behaviour when data goes missing.
+A 596-character daily Solana research workflow: ordered regime, safety
+and flow checks at 00:00 UTC, z-scored signals against 30-day baselines,
+a bounded Haiku explainer that never decides, ACT/WATCH alerts with
+dedup, next-day grading against a precision target, and fail-loud
+behaviour (fallback source, heartbeat, DATA BLIND page) when data
+goes missing.
 
 ## The formula
 
-> 00:00 UTC +q2h rescan
-> 1 Regime SOL+F&G (Pyth/Jupiter)
-> 2 Scan DexScreener+Helius: mint/freeze revoked, top10<25%, liq>=$50k rising, vol/liq .5-3
-> 3 Flow GMGN/Birdeye net>$10k/24h >=3 wallets; X min_faves:50 only if onchain confirms
-> Score liq30 flow30 holders25 social15. ACT>=75 +2 families; WATCH 55-74
-> ACT->TG+Slack: liq,top10%,flow; kill liq-20%/top10>25%/flip. WATCH->06:30 digest
-> Dedup 1/token/6h unless tier up; max5/day
-> Quiet Sun: NO SIGNAL. Violent SOL+-8%/1h: 15m rescan, thr+20%
-> Grade D+1, wkly retune ACT precision>=60%. 429 backoffx3; stale>15m; 2+ down=DATA BLIND, no alert on missing
+> 00:00UTC+q2h. 1 Pyth px+Jupiter slip: riskon/off. 2 DexScreener+Helius mint/freeze,top10:liq>=$50k,vol/liq.5-3,top10<25%. 3 GMGN/Birdeye net>$10k/d,3+wallets; X50+faves if onchain confirms.
+> z30d med/MAD: liq,flow,holders. ACT|z|>2.5>=2fam; WATCH1.5-2.5.
+> Haiku explains alerts,cited; rules decide.
+> ACT->TG+Slack liq,flow; kill liq-20%,top10>25%,flip=exit. WATCH->06:30 digest. P1 SOL+-8%/1h:page,15m,thr+20%.
+> Dedup tok+sig6h unless z+50%,max5. QuietSun NO SIGNAL.
+> Stale>15m/null drop;429x3 backoff->CoinGecko;2+down=DATA BLIND page;heartbeat15m;cap$2/day.
+> D+1 grade;wkly retune ACT precision>=60%.
 
 ## Threshold rationale
 
@@ -53,25 +53,35 @@ behaviour when data goes missing.
   blocks a single wallet painting fake "smart" flow.
 - **Social spike counts only with onchain confirmation:** X attention alone
   is purchasable; it only matters when holders/flow/liquidity move with it.
-- **Score inputs (liq30 flow30 holders25 social15):** the 0–100 score is
-  weighted liquidity 30, smart-money flow 30, holder distribution 25, and
-  social 15. Liquidity and flow dominate because they measure exit
-  capacity and real conviction; social is deliberately the smallest weight
-  because attention is purchasable.
-- **ACT ≥75 + 2 families / WATCH 55–74:** a high score alone never
-  triggers ACT — at least two independent signal families (liquidity,
-  flow, holders, social) must agree, so one hot metric cannot
-  manufacture conviction. The WATCH band is closed at 74 so the tiers
-  never overlap: 55–74 is watched, 75+ with confluence is acted on.
+- **Z-scores vs 30-day median/MAD:** liquidity, flow and holder signals
+  are scored as robust z-scores against their own 30-day median and
+  median absolute deviation, not fixed weights. A token is compared to
+  its own recent behaviour, so a thin token and a deep token are judged
+  on how unusual today is for each of them — and MAD keeps one wash
+  spike from moving the baseline the way a mean/standard-deviation
+  score would.
+- **ACT |z|>2.5 in ≥2 families / WATCH 1.5–2.5:** a single hot metric
+  never triggers ACT — at least two independent signal families
+  (liquidity, flow, holders) must each break |z|>2.5, so one manipulated
+  feed cannot manufacture conviction. The WATCH band is closed at 2.5
+  so the tiers never overlap: 1.5–2.5 is watched, above 2.5 with
+  confluence is acted on.
+- **Haiku explains, rules decide:** Claude Haiku writes the alert brief
+  from the fired rows only, with citations to the underlying data; it
+  cannot create, suppress or upgrade a signal. The deterministic rules
+  above decide ACT/WATCH, so the model's job is legibility, not
+  judgement — and a missing or wrong explanation never changes an
+  alert that the numbers already justified.
 - **Alert payload + concrete invalidation:** every alert carries liquidity,
   top10%, and flow, plus a falsifiable invalidation — liquidity down 20%,
   top-10 concentration above 25%, or smart flow flipping. The reader sees
   exit capacity, concentration risk, the triggering flow, and exactly what
   proves the call wrong.
 - **Routing + dedup:** ACT goes to Telegram+Slack immediately, WATCH waits
-  for the 06:30 digest. One alert per token per 6h unless the tier
-  rises, and at most 5 ACT alerts per day, so a persistent signal cannot
-  spam and a genuine escalation is never suppressed.
+  for the 06:30 digest. One alert per token+signal per 6h unless the
+  z-score rises a further 50%, and at most 5 ACT alerts per day, so a
+  persistent signal cannot spam and a genuine escalation is never
+  suppressed.
 - **Grade D+1, weekly retune, ACT precision ≥60%:** every alert is graded
   against next-day outcome, and thresholds are retuned weekly until ACT
   precision (share of ACT alerts still valid at grading) holds at or
@@ -83,10 +93,14 @@ behaviour when data goes missing.
   thresholds rise 20% (volatility inflates every metric), while the
   max-5/day ACT cap stops a market-wide flush flooding the channel with
   correlated noise.
-- **Failure behaviour:** 429s get backoff ×3; data older than 15 minutes
-  is stale and flagged; if 2+ feeds are down the loop raises a loud
-  DATA BLIND alert and sends no token alert on missing data — fail
-  safe, not fail silent.
+- **Failure behaviour:** data older than 15 minutes is stale and dropped,
+  and null fields are dropped rather than read as zero (a missing value
+  must never look like a real 0% signal). 429s get backoff ×3, then the
+  price feed falls back to CoinGecko; a 15-minute heartbeat pages if a
+  scheduled run is missed, so a dead loop is loud instead of silent;
+  if 2+ feeds are down the loop pages DATA BLIND and sends no token
+  alert on missing data. Total data/model spend is capped at $2/day,
+  so a runaway rescan loop cannot burn budget unnoticed.
 
 ## Run it
 
@@ -98,8 +112,9 @@ cat /tmp/out/entry.txt
 ```
 
 `main.ts` is deterministic (no network, clock, or randomness), validates
-the 1–600 character gate before writing, and writes only
-`$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output/entry.txt`).
+the 1–600 character gate plus the 7-line structure (z-score, Haiku,
+DATA BLIND, precision and heartbeat tokens present) before writing, and
+writes only `$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output/entry.txt`).
 
 ---
 

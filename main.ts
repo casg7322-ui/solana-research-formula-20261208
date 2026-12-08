@@ -2,20 +2,23 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const entry = [
-  "00:00 UTC +q2h rescan",
-  "1 Regime SOL+F&G (Pyth/Jupiter)",
-  "2 Scan DexScreener+Helius: mint/freeze revoked, top10<25%, liq>=$50k rising, vol/liq .5-3",
-  "3 Flow GMGN/Birdeye net>$10k/24h >=3 wallets; X min_faves:50 only if onchain confirms",
-  "Score liq30 flow30 holders25 social15. ACT>=75 +2 families; WATCH 55-74",
-  "ACT->TG+Slack: liq,top10%,flow; kill liq-20%/top10>25%/flip. WATCH->06:30 digest",
-  "Dedup 1/token/6h unless tier up; max5/day",
-  "Quiet Sun: NO SIGNAL. Violent SOL+-8%/1h: 15m rescan, thr+20%",
-  "Grade D+1, wkly retune ACT precision>=60%. 429 backoffx3; stale>15m; 2+ down=DATA BLIND, no alert on missing",
+  "00:00UTC+q2h. 1 Pyth px+Jupiter slip: riskon/off. 2 DexScreener+Helius mint/freeze,top10:liq>=$50k,vol/liq.5-3,top10<25%. 3 GMGN/Birdeye net>$10k/d,3+wallets; X50+faves if onchain confirms.",
+  "z30d med/MAD: liq,flow,holders. ACT|z|>2.5>=2fam; WATCH1.5-2.5.",
+  "Haiku explains alerts,cited; rules decide.",
+  "ACT->TG+Slack liq,flow; kill liq-20%,top10>25%,flip=exit. WATCH->06:30 digest. P1 SOL+-8%/1h:page,15m,thr+20%.",
+  "Dedup tok+sig6h unless z+50%,max5. QuietSun NO SIGNAL.",
+  "Stale>15m/null drop;429x3 backoff->CoinGecko;2+down=DATA BLIND page;heartbeat15m;cap$2/day.",
+  "D+1 grade;wkly retune ACT precision>=60%.",
 ].join("\n");
 
 const chars = [...entry].length;
 if (chars < 1 || chars > 600 || entry.trim().length === 0) {
   throw new Error(`entry.txt gate failed: ${chars} chars (need 1-600, non-whitespace)`);
+}
+const lines = entry.split("\n");
+const required = ["z30d med/MAD", "Haiku explains", "DATA BLIND", "precision>=60%", "heartbeat15m"];
+if (lines.length !== 7 || lines.some((l) => l.trim().length === 0) || required.some((t) => !entry.includes(t))) {
+  throw new Error("entry.txt structure gate failed: need 7 non-empty lines with z-score, Haiku, DATA BLIND, precision, heartbeat");
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
