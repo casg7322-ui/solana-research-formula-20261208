@@ -2,12 +2,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const entry = [
-  "1 UTC 00:05,06:00,q2h:Helius tx/holders;DexScreener liq;Birdeye/GMGN flow;Jupiter px;Pyth regime;X min_faves:50",
-  "2 mint/freeze revoked;top10<25%;liq≥$50k↑;vol/liq.5-3;smart>$10k/24h≥3w;soc+onchain;≤5",
-  "3 Claude liq30/flow30/hold25/soc15,$2/d cap:ACT≥75&≥2 indep fams agree,WATCH≥55;alert liq,top10%,flow;inval liq-20%/top10>25%/flow flip",
-  "4 ACT→Telegram+Slack;WATCH→06:30 digest.Dedup token+rule/6h unless tier↑",
-  "5 Grade D+1;wkly thr retune/precision;quiet:NO SIGNAL;violent SOL±8%/1h:15m,thr+20%,cap5",
-  "6 429→backoff×3;miss:retry×2,flag,dropfam;stale>15m flag;≥2 dead→PagerDuty DATA BLIND;no missing alert",
+  "00:00 UTC +q2h rescan",
+  "1 Regime SOL+F&G (Pyth/Jupiter)",
+  "2 Scan DexScreener+Helius: mint/freeze revoked, top10<25%, liq>=$50k rising, vol/liq .5-3",
+  "3 Flow GMGN/Birdeye net>$10k/24h >=3 wallets; X min_faves:50 only if onchain confirms",
+  "Score liq30 flow30 holders25 social15. ACT>=75 +2 families; WATCH 55-74",
+  "ACT->TG+Slack: liq,top10%,flow; kill liq-20%/top10>25%/flip. WATCH->06:30 digest",
+  "Dedup 1/token/6h unless tier up; max5/day",
+  "Quiet Sun: NO SIGNAL. Violent SOL+-8%/1h: 15m rescan, thr+20%",
+  "Grade D+1, wkly retune ACT precision>=60%. 429 backoffx3; stale>15m; 2+ down=DATA BLIND, no alert on missing",
 ].join("\n");
 
 const chars = [...entry].length;
